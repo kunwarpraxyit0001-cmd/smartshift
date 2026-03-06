@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>SmartShift</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1A3A5C;--teal:#1A6B8A;--accent:#F4A261;
+  --light:#EEF3F8;--mid:#D0DCE8;--white:#fff;
+  --gray:#6B7A8D;--green:#2E9E6E;--red:#C94040;--text:#1C2B3A;
+}
+html,body{height:100%;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;background:var(--light);color:var(--text)}
+
+/* ── PAGES ── */
+.pg{display:none;height:100vh;width:100vw;position:fixed;top:0;left:0}
+.pg.on{display:flex}
+
+/* ── LOGIN ── */
+#pgLogin{background:var(--navy);align-items:center;justify-content:center}
+.lcard{background:#fff;border-radius:14px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.lcard h1{font-size:26px;font-weight:700;color:var(--navy)}
+.lcard .ls{font-size:11px;color:var(--gray);margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--mid)}
+.fg{margin-bottom:13px}
+.fg label{display:block;font-size:11px;font-weight:600;color:var(--navy);margin-bottom:4px}
+.fg input,.fg select{width:100%;padding:8px 11px;border:1px solid var(--mid);border-radius:6px;font-size:13px;background:var(--light);outline:none;transition:border-color .2s}
+.fg input:focus,.fg select:focus{border-color:var(--teal);background:#fff}
+.rbrow{display:flex;gap:8px;margin-bottom:13px}
+.rb{flex:1;padding:7px;border:1px solid var(--mid);border-radius:6px;background:var(--light);cursor:pointer;font-size:11px;font-weight:600;color:var(--gray);transition:all .2s}
+.rb.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.bp{width:100%;padding:10px;background:var(--teal);color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s}
+.bp:hover{background:var(--navy)}
+.lf{text-align:center;margin-top:10px;font-size:11px;color:var(--gray)}
+
+/* ── APP SHELL ── */
+#pgApp{flex-direction:column}
+
+/* Top bar */
+.tb{background:var(--navy);height:48px;display:flex;align-items:center;padding:0 16px;gap:0;flex-shrink:0;z-index:50}
+.tb .brand{font-size:15px;font-weight:700;color:#fff;margin-right:20px}
+.tb nav{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+.tb nav::-webkit-scrollbar{display:none}
+.tb nav a{padding:5px 11px;color:rgba(255,255,255,.65);font-size:12px;text-decoration:none;border-radius:4px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;transition:all .15s}
+.tb nav a:hover{color:#fff}
+.tb nav a.on{color:#fff;border-bottom-color:var(--accent)}
+.upill{background:var(--accent);color:var(--navy);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0}
+
+/* Body */
+.ab{display:flex;flex:1;min-height:0}
+
+/* Sidebar */
+.sb{width:175px;background:#fff;border-right:1px solid var(--mid);padding:10px 6px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex-shrink:0}
+.sb a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;color:var(--gray);font-size:12px;text-decoration:none;cursor:pointer;transition:all .15s}
+.sb a:hover{background:var(--light);color:var(--navy)}
+.sb a.on{background:var(--teal);color:#fff;font-weight:600}
+.sb a .ic{width:16px;text-align:center;font-size:13px}
+.sb .logout{margin-top:auto}
+
+/* Content */
+.ct{flex:1;overflow-y:auto;padding:20px}
+
+/* Sections */
+.sec{display:none}
+.sec.on{display:block}
+.ptitle{font-size:20px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.psub{font-size:12px;color:var(--gray);margin-bottom:16px}
+
+/* Cards */
+.card{background:#fff;border-radius:10px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-bottom:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpi{background:#fff;border-radius:10px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.klb{font-size:10px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.kv{font-size:28px;font-weight:700;margin:3px 0}
+.ks{font-size:11px;color:var(--gray)}
+
+/* Badge */
+.bdg{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.b-draft{background:#FFF3CD;color:#856404}
+.b-approved{background:#D1F2EB;color:#0C5C3F}
+.b-pending{background:#FDE8D2;color:#7A3B00}
+.b-declined{background:#FAD7D7;color:#7A1010}
+
+/* Buttons */
+.btn{padding:7px 14px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .2s}
+.btn:hover{opacity:.85}
+.bsm{padding:4px 10px;font-size:11px}
+.bt{background:var(--teal);color:#fff}
+.bn{background:var(--navy);color:#fff}
+.ba{background:var(--accent);color:var(--navy);font-weight:700}
+.bg{background:var(--green);color:#fff}
+.br{background:var(--red);color:#fff}
+.bo{background:var(--light);color:var(--navy);border:1px solid var(--mid)}
+.brow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--navy);color:#fff;padding:9px 10px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.3px}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--light)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#f8fafc}
+
+/* Forms */
+.fr{display:grid;grid-template-columns:160px 1fr;align-items:center;gap:10px;margin-bottom:12px}
+.fr label{font-size:12px;font-weight:600;color:var(--navy)}
+.fr input,.fr select{padding:7px 10px;border:1px solid var(--mid);border-radius:6px;font-size:12px;background:var(--light);outline:none}
+.fr input:focus,.fr select:focus{border-color:var(--teal);background:#fff}
+
+/* Bar */
+.bw{height:9px;background:var(--mid);border-radius:5px;overflow:hidden;margin-top:4px}
+.bf{height:100%;border-radius:5px}
+
+/* Shift */
+.sh{display:inline-block;width:30px;text-align:center;padding:2px 0;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer}
+.sM{background:#D6EEF8;color:#1A6B8A}
+.sE{background:#FDE8D2;color:#C05E00}
+.sN{background:#EDE0FF;color:#5E35B1}
+.sOFF{background:var(--light);color:var(--gray)}
+.sL{background:#FAD7D7;color:#C94040}
+
+/* Steps */
+.steps{display:flex;margin-bottom:18px}
+.step{flex:1;text-align:center;padding:8px 4px;font-size:11px;font-weight:600;background:var(--light);color:var(--gray);border-right:1px solid var(--mid)}
+.step:last-child{border-right:none}
+.step.active{background:var(--teal);color:#fff}
+.step.done{background:var(--navy);color:#fff}
+
+/* Activity */
+.ar{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--light);font-size:12px}
+.ar:last-child{border-bottom:none}
+.at{font-size:10px;color:var(--gray);min-width:55px}
+.ad{margin-left:auto;font-size:10px;background:var(--light);padding:2px 7px;border-radius:4px;color:var(--teal)}
+
+/* Busy */
+.bsy{display:flex;gap:6px;flex-wrap:wrap}
+.bb{padding:6px 14px;border:1px solid var(--mid);border-radius:6px;background:var(--light);cursor:pointer;font-size:12px;font-weight:600;color:var(--gray);transition:all .2s}
+.bb.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+/* Alert */
+.alert{padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:14px}
+.a-ok{background:#D1F2EB;color:#0C5C3F}
+.a-info{background:#D6EEF8;color:#1A3A5C}
+
+/* Modal */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.mbg.on{display:flex}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:460px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mh{background:var(--teal);padding:14px 18px;color:#fff;font-size:15px;font-weight:700}
+.mb{padding:18px}
+.mr{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--light);font-size:12px}
+.mr:last-child{border-bottom:none}
+.mr span:first-child{color:var(--gray)}
+.mr span:last-child{font-weight:600;color:var(--navy)}
+.mf{padding:14px 18px;display:flex;gap:8px;background:#f8fafc}
+.no{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:12px;cursor:pointer}
+.no input{accent-color:var(--teal);width:15px;height:15px}
+
+/* Responsive */
+@media(max-width:680px){
+  .sb{display:none}
+  .g4{grid-template-columns:1fr 1fr}
+  .g2{grid-template-columns:1fr}
+  .fr{grid-template-columns:1fr}
+  .fr label{margin-bottom:0}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="pgLogin" class="pg on">
+<div class="lcard">
+  <h1>SmartShift</h1>
+  <p class="ls">Hotel Manpower Scheduling System</p>
+  <div class="fg"><label>Hotel Name</label><input id="lHotel" value="Hotel Annapurna Kathmandu"/></div>
+  <div class="fg"><label>Username / Email</label><input id="lEmail" type="email" value="manager@hotel.com"/></div>
+  <div class="fg"><label>Password</label><input id="lPass" type="password" value="password"/></div>
+  <div class="fg"><label>Login As</label>
+    <div class="rbrow">
+      <button class="rb on" onclick="setRole(this)">Department Manager</button>
+      <button class="rb" onclick="setRole(this)">System Admin</button>
+    </div>
+  </div>
+  <button class="bp" onclick="login()">LOG IN</button>
+  <p class="lf">Demo: any email &amp; password works</p>
+</div>
+</div>
+
+<!-- APP -->
+<div id="pgApp" class="pg">
+  <!-- Topbar -->
+  <div class="tb">
+    <span class="brand">SmartShift</span>
+    <nav>
+      <a id="nt-dashboard" class="on" onclick="show('dashboard')">Dashboard</a>
+      <a id="nt-roster"               onclick="show('roster')">Roster</a>
+      <a id="nt-leave"                onclick="show('leave')">Leave</a>
+      <a id="nt-staff"                onclick="show('staff')">Staff</a>
+      <a id="nt-reports"              onclick="show('reports')">Reports</a>
+    </nav>
+    <div class="upill" id="uinit">MG</div>
+  </div>
+
+  <div class="ab">
+    <!-- Sidebar -->
+    <div class="sb">
+      <a id="s-dashboard" class="on" onclick="show('dashboard')"><span class="ic">🏠</span>Dashboard</a>
+      <a id="s-roster"               onclick="show('roster')"><span class="ic">📅</span>Weekly Roster</a>
+      <a id="s-generate"             onclick="show('generate')"><span class="ic">⚡</span>Generate Roster</a>
+      <a id="s-leave"                onclick="show('leave')"><span class="ic">🗓</span>Leave Requests</a>
+      <a id="s-staff"                onclick="show('staff')"><span class="ic">👥</span>Staff List</a>
+      <a id="s-reports"              onclick="show('reports')"><span class="ic">📊</span>Reports</a>
+      <a class="logout" onclick="logout()"><span class="ic">🚪</span>Logout</a>
+    </div>
+
+    <!-- Content -->
+    <div class="ct">
+
+      <!-- DASHBOARD -->
+      <div id="sec-dashboard" class="sec on">
+        <div class="ptitle" id="dGreet">Good morning, Manager 👋</div>
+        <div class="psub"   id="dDate">—</div>
+        <div class="g4">
+          <div class="kpi"><div class="klb">Staff on Duty</div><div class="kv" style="color:var(--teal)">42</div><div class="ks">of 50 staff</div></div>
+          <div class="kpi"><div class="klb">On Leave Today</div><div class="kv" style="color:var(--accent)">5</div><div class="ks">approved leaves</div></div>
+          <div class="kpi"><div class="klb">Roster Status</div><div class="kv" style="font-size:18px;padding-top:6px"><span class="bdg b-draft">DRAFT</span></div><div class="ks">pending approval</div></div>
+          <div class="kpi"><div class="klb">Hotel Occupancy</div><div class="kv" style="color:var(--green)">78%</div><div class="ks">High demand day</div></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div style="font-weight:700;color:var(--navy);margin-bottom:12px;font-size:13px">Department Staffing Today</div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span>Front Office</span><span style="font-weight:600">12/14</span></div>
+              <div class="bw"><div class="bf" style="width:86%;background:var(--teal)"></div></div>
+            </div>
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span>Housekeeping</span><span style="font-weight:600">18/22</span></div>
+              <div class="bw"><div class="bf" style="width:82%;background:var(--accent)"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span>Food &amp; Beverage</span><span style="font-weight:600">12/14</span></div>
+              <div class="bw"><div class="bf" style="width:86%;background:var(--green)"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-weight:700;color:var(--navy);margin-bottom:12px;font-size:13px">Recent Activity</div>
+            <div class="ar"><span class="at">09:12</span><span>Roster Week 9 auto-generated</span><span class="ad">Housekeeping</span></div>
+            <div class="ar"><span class="at">08:47</span><span>Leave approved — Sujal Munikar</span><span class="ad">Front Office</span></div>
+            <div class="ar"><span class="at">08:30</span><span>Shift swap — Pratik Giri</span><span class="ad">F&amp;B</span></div>
+            <div class="ar"><span class="at">Yesterday</span><span>Week 8 roster approved</span><span class="ad">All Depts</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERATE -->
+      <div id="sec-generate" class="sec">
+        <div class="ptitle">Generate New Duty Roster</div>
+        <div class="psub">Fill in the details and SmartShift will auto-generate your weekly roster</div>
+        <div class="steps">
+          <div class="step done">1 · Input</div>
+          <div class="step active">2 · Generate</div>
+          <div class="step">3 · Review</div>
+          <div class="step">4 · Approve</div>
+        </div>
+        <div class="card">
+          <div class="fr"><label>Roster Week</label><input value="Week 9 — Feb 23 to Mar 1, 2026" readonly/></div>
+          <div class="fr"><label>Department</label>
+            <select id="genDept">
+              <option>All Departments</option><option>Front Office</option>
+              <option>Housekeeping</option><option>Food &amp; Beverage</option>
+            </select>
+          </div>
+          <div class="fr"><label>Available Staff</label><input type="number" value="42" min="1" max="100"/></div>
+          <div style="margin-bottom:13px">
+            <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px">Approved Leaves This Week</div>
+            <div style="background:var(--light);border-radius:8px;padding:10px;font-size:12px">
+              <div style="display:flex;padding:4px 0;border-bottom:1px solid var(--mid)"><span style="font-weight:600;min-width:150px">Sujal Munikar</span><span style="color:var(--gray)">Front Office</span><span style="margin-left:auto;color:var(--teal)">Mon–Tue</span></div>
+              <div style="display:flex;padding:4px 0;border-bottom:1px solid var(--mid)"><span style="font-weight:600;min-width:150px">Hritesh Manandhar</span><span style="color:var(--gray)">Housekeeping</span><span style="margin-left:auto;color:var(--teal)">Wed</span></div>
+              <div style="display:flex;padding:4px 0"><span style="font-weight:600;min-width:150px">Aayush Maharjan</span><span style="color:var(--gray)">F&amp;B</span><span style="margin-left:auto;color:var(--teal)">Thu–Fri</span></div>
+            </div>
+          </div>
+          <div style="margin-bottom:14px">
+            <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:7px">Expected Hotel Busyness</div>
+            <div class="bsy">
+              <button class="bb" onclick="busy(this)">Low</button>
+              <button class="bb" onclick="busy(this)">Moderate</button>
+              <button class="bb on" onclick="busy(this)">High</button>
+              <button class="bb" onclick="busy(this)">Peak</button>
+            </div>
+          </div>
+          <div class="brow">
+            <button class="btn bt" onclick="genRoster()">⚡ Generate Automatically</button>
+            <button class="btn bo">Clear Form</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROSTER -->
+      <div id="sec-roster" class="sec">
+        <div class="ptitle">Auto-Generated Duty Roster</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <span id="rBadge" class="bdg b-draft">DRAFT</span>
+          <span style="font-size:11px;color:var(--gray)">Week 9 · Feb 23–Mar 1 · Front Office</span>
+        </div>
+        <div class="psub">Click any shift badge to change it. Approve when ready.</div>
+        <div class="card" style="overflow-x:auto">
+          <table class="tbl" id="rosterTbl">
+            <thead><tr>
+              <th style="min-width:130px">Staff Name</th>
+              <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+            </tr></thead>
+            <tbody id="rBody"></tbody>
+          </table>
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--gray)">
+            <span><span class="sh sM">M</span> Morning</span>
+            <span><span class="sh sE">E</span> Evening</span>
+            <span><span class="sh sN">N</span> Night</span>
+            <span><span class="sh sOFF">OFF</span> Day Off</span>
+            <span><span class="sh sL">L</span> Leave</span>
+          </div>
+          <div class="brow">
+            <button class="btn ba" onclick="openModal()">✓ Approve Roster</button>
+            <button class="btn bo" onclick="shuffleR()">↺ Regenerate</button>
+            <button class="btn bo" onclick="show('generate')">← Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEAVE -->
+      <div id="sec-leave" class="sec">
+        <div class="ptitle">Leave Request Management</div>
+        <div class="psub">Approve or decline requests before generating the roster</div>
+        <div class="g4" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi"><div class="klb">Pending</div><div class="kv" style="color:var(--accent)" id="lvP">3</div></div>
+          <div class="kpi"><div class="klb">Approved</div><div class="kv" style="color:var(--green)" id="lvA">5</div></div>
+          <div class="kpi"><div class="klb">Declined</div><div class="kv" style="color:var(--red)" id="lvD">1</div></div>
+        </div>
+        <div class="card" style="overflow-x:auto">
+          <table class="tbl">
+            <thead><tr><th>Name</th><th>Dept</th><th>Dates</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="lBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STAFF -->
+      <div id="sec-staff" class="sec">
+        <div class="ptitle">Staff List</div>
+        <div class="psub">Manage hotel staff profiles and department assignments</div>
+        <div class="card" style="overflow-x:auto">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+            <button class="btn bt bsm" onclick="addStaff()">+ Add Staff</button>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>#</th><th>Name</th><th>Department</th><th>Shift Pref</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="sBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="sec-reports" class="sec">
+        <div class="ptitle">Reports</div>
+        <div class="psub">Historical roster and attendance summaries</div>
+        <div class="card">
+          <table class="tbl">
+            <thead><tr><th>Week</th><th>Date Range</th><th>Status</th><th>Staff</th><th>Leaves</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Week 8</td><td>Feb 16–22</td><td><span class="bdg b-approved">Approved</span></td><td>44</td><td>3</td><td><button class="btn bo bsm">View</button></td></tr>
+              <tr><td>Week 7</td><td>Feb 9–15</td><td><span class="bdg b-approved">Approved</span></td><td>46</td><td>2</td><td><button class="btn bo bsm">View</button></td></tr>
+              <tr><td>Week 6</td><td>Feb 2–8</td><td><span class="bdg b-approved">Approved</span></td><td>45</td><td>4</td><td><button class="btn bo bsm">View</button></td></tr>
+              <tr><td>Week 5</td><td>Jan 26–Feb 1</td><td><span class="bdg b-approved">Approved</span></td><td>43</td><td>1</td><td><button class="btn bo bsm">View</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /ct -->
+  </div><!-- /ab -->
+</div><!-- /pgApp -->
+
+<!-- APPROVE MODAL -->
+<div class="mbg" id="aModal">
+  <div class="modal">
+    <div class="mh">Finalize &amp; Approve Roster</div>
+    <div class="mb">
+      <div class="mr"><span>Roster Week</span><span>Week 9 · Feb 23–Mar 1, 2026</span></div>
+      <div class="mr"><span>Department</span><span>Front Office</span></div>
+      <div class="mr"><span>Total Staff</span><span>7 members</span></div>
+      <div class="mr"><span>Leaves Included</span><span>3 approved leave days</span></div>
+      <div class="mr"><span>Busyness Level</span><span>High — extra staffing applied</span></div>
+      <div style="margin-top:14px;font-size:12px;font-weight:600;color:var(--navy);margin-bottom:6px">Notify Staff After Approval</div>
+      <label class="no"><input type="checkbox" checked/> Send Email to all scheduled staff</label>
+      <label class="no"><input type="checkbox"/> Send SMS notification</label>
+      <label class="no"><input type="checkbox" checked/> Print duty roster sheet</label>
+    </div>
+    <div class="mf">
+      <button class="btn bt" onclick="approveR()">✓ Approve &amp; Notify</button>
+      <button class="btn bo" onclick="closeModal()">← Back &amp; Edit</button>
+      <button class="btn bo" style="margin-left:auto;color:var(--red)" onclick="closeModal()">Discard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const STAFF=[
+  {id:1,name:"Urish Maharjan",    dept:"Front Office",   pref:"Morning",  status:"Active"},
+  {id:2,name:"Prachit Kunwar",    dept:"Front Office",   pref:"Evening",  status:"Active"},
+  {id:3,name:"Pratik Giri",       dept:"Front Office",   pref:"Morning",  status:"Active"},
+  {id:4,name:"Hritesh Manandhar", dept:"Housekeeping",   pref:"Morning",  status:"Active"},
+  {id:5,name:"Sujal Munikar",     dept:"Front Office",   pref:"Evening",  status:"On Leave"},
+  {id:6,name:"Subham Nakarmi",    dept:"Housekeeping",   pref:"Night",    status:"Active"},
+  {id:7,name:"Aayush Maharjan",   dept:"Food & Beverage",pref:"Morning",  status:"On Leave"},
+];
+const LEAVES=[
+  {id:1,name:"Sujal Munikar",    dept:"Front Office",   dates:"Mon 23–Tue 24", reason:"Medical",       status:"Approved"},
+  {id:2,name:"Hritesh Manandhar",dept:"Housekeeping",   dates:"Wed 25",        reason:"Family event",  status:"Approved"},
+  {id:3,name:"Aayush Maharjan",  dept:"Food & Beverage",dates:"Thu 26–Fri 27", reason:"Personal",      status:"Approved"},
+  {id:4,name:"Pratik Giri",      dept:"Front Office",   dates:"Mon 2 Mar",     reason:"Medical",       status:"Pending"},
+  {id:5,name:"Subham Nakarmi",   dept:"Housekeeping",   dates:"Tue 3 Mar",     reason:"Sick leave",    status:"Pending"},
+  {id:6,name:"Urish Maharjan",   dept:"Front Office",   dates:"Wed 4 Mar",     reason:"Personal",      status:"Pending"},
+  {id:7,name:"Prachit Kunwar",   dept:"Front Office",   dates:"Fri 6 Feb",     reason:"Annual leave",  status:"Declined"},
+];
+const BASE_ROSTER=[
+  {name:"Urish Maharjan",    shifts:["M","M","M","E","E","OFF","OFF"]},
+  {name:"Prachit Kunwar",    shifts:["E","E","M","M","OFF","M","M"]},
+  {name:"Pratik Giri",       shifts:["M","OFF","E","E","M","M","E"]},
+  {name:"Hritesh Manandhar", shifts:["OFF","M","M","M","M","E","E"]},
+  {name:"Sujal Munikar",     shifts:["L","L","M","M","E","OFF","M"]},
+  {name:"Subham Nakarmi",    shifts:["E","M","OFF","M","M","N","N"]},
+  {name:"Aayush Maharjan",   shifts:["M","E","E","L","L","M","OFF"]},
+];
+let roster=JSON.parse(JSON.stringify(BASE_ROSTER));
+let leaves=JSON.parse(JSON.stringify(LEAVES));
+let approved=false;
+
+// ── LOGIN ─────────────────────────────────────────────────────────────
+function setRole(b){document.querySelectorAll('.rb').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
+function login(){
+  const hotel=document.getElementById('lHotel').value.trim();
+  const email=document.getElementById('lEmail').value.trim();
+  if(!hotel||!email){alert('Please fill all fields');return}
+  document.getElementById('uinit').textContent=email.split('@')[0].slice(0,2).toUpperCase();
+  const h=new Date().getHours();
+  const g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  document.getElementById('dGreet').textContent=g+', Manager 👋';
+  document.getElementById('dDate').textContent=
+    new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+hotel;
+  document.getElementById('pgLogin').classList.remove('on');
+  document.getElementById('pgApp').classList.add('on');
+  renderAll();
+}
+function logout(){
+  document.getElementById('pgApp').classList.remove('on');
+  document.getElementById('pgLogin').classList.add('on');
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+const SECS=['dashboard','generate','roster','leave','staff','reports'];
+const NTABS=['dashboard','roster','leave','staff','reports'];
+function show(id){
+  SECS.forEach(s=>{
+    const el=document.getElementById('sec-'+s);
+    if(el)el.classList.toggle('on',s===id);
+  });
+  NTABS.forEach(n=>{
+    const nt=document.getElementById('nt-'+n);
+    const st=document.getElementById('s-'+n);
+    const isActive=n===id||(id==='generate'&&n==='roster');
+    if(nt)nt.classList.toggle('on',isActive);
+    if(st)st.classList.toggle('on',n===id);
+  });
+  const sg=document.getElementById('s-generate');
+  if(sg)sg.classList.toggle('on',id==='generate');
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────
+function renderAll(){renderRoster();renderLeave();renderStaff()}
+
+function renderRoster(){
+  document.getElementById('rBody').innerHTML=roster.map(r=>`
+    <tr>
+      <td><strong>${r.name}</strong></td>
+      ${r.shifts.map((s,i)=>`<td style="text-align:center">
+        <span class="sh s${s}" onclick="cycleShift('${r.name}',${i})" title="Click to change">${s}</span>
+      </td>`).join('')}
+    </tr>`).join('');
+}
+
+function cycleShift(name,day){
+  if(approved)return;
+  const cycle=['M','E','N','OFF','L'];
+  const r=roster.find(x=>x.name===name);
+  if(r){r.shifts[day]=cycle[(cycle.indexOf(r.shifts[day])+1)%cycle.length];renderRoster()}
+}
+
+function shuffleR(){
+  const shifts=['M','E','N','OFF'];
+  roster=roster.map(r=>({name:r.name,shifts:r.shifts.map(s=>s==='L'?'L':shifts[Math.floor(Math.random()*shifts.length)])}));
+  renderRoster();
+}
+
+function renderLeave(){
+  const p=leaves.filter(l=>l.status==='Pending').length;
+  const a=leaves.filter(l=>l.status==='Approved').length;
+  const d=leaves.filter(l=>l.status==='Declined').length;
+  document.getElementById('lvP').textContent=p;
+  document.getElementById('lvA').textContent=a;
+  document.getElementById('lvD').textContent=d;
+  document.getElementById('lBody').innerHTML=leaves.map(lv=>`
+    <tr>
+      <td><strong>${lv.name}</strong></td><td>${lv.dept}</td>
+      <td>${lv.dates}</td><td>${lv.reason}</td>
+      <td><span class="bdg b-${lv.status.toLowerCase()}">${lv.status}</span></td>
+      <td>${lv.status==='Pending'
+        ?`<button class="btn bg bsm" onclick="updLeave(${lv.id},'Approved')">✓</button>
+          <button class="btn br bsm" style="margin-left:4px" onclick="updLeave(${lv.id},'Declined')">✗</button>`
+        :`<span style="color:var(--gray);font-size:11px">${lv.status}</span>`}</td>
+    </tr>`).join('');
+}
+
+function updLeave(id,s){const l=leaves.find(x=>x.id===id);if(l){l.status=s;renderLeave()}}
+
+function renderStaff(){
+  document.getElementById('sBody').innerHTML=STAFF.map(s=>`
+    <tr>
+      <td>${s.id}</td><td><strong>${s.name}</strong></td><td>${s.dept}</td>
+      <td>${s.pref}</td>
+      <td><span class="bdg ${s.status==='Active'?'b-approved':'b-pending'}">${s.status}</span></td>
+      <td><button class="btn bo bsm">Edit</button></td>
+    </tr>`).join('');
+}
+
+function addStaff(){
+  const name=prompt('Staff member name:');if(!name||!name.trim())return;
+  const dept=prompt('Department:\n1. Front Office\n2. Housekeeping\n3. Food & Beverage')||'Front Office';
+  STAFF.push({id:STAFF.length+1,name:name.trim(),dept,pref:'Morning',status:'Active'});
+  renderStaff();
+}
+
+// ── ROSTER GENERATE ───────────────────────────────────────────────────
+function busy(b){document.querySelectorAll('.bb').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
+function genRoster(){
+  approved=false;
+  document.getElementById('rBadge').textContent='DRAFT';
+  document.getElementById('rBadge').className='bdg b-draft';
+  shuffleR();show('roster');
+}
+
+// ── APPROVE ───────────────────────────────────────────────────────────
+function openModal(){document.getElementById('aModal').classList.add('on')}
+function closeModal(){document.getElementById('aModal').classList.remove('on')}
+function approveR(){
+  approved=true;
+  document.getElementById('rBadge').textContent='APPROVED';
+  document.getElementById('rBadge').className='bdg b-approved';
+  closeModal();
+  const sec=document.getElementById('sec-roster');
+  const al=document.createElement('div');
+  al.className='alert a-ok';
+  al.innerHTML='✅ Roster approved! Staff have been notified.';
+  sec.insertBefore(al,sec.firstChild);
+  setTimeout(()=>al.remove(),4000);
+}
+
+window.addEventListener('load',renderAll);
+</script>
+</body>
+</html>
